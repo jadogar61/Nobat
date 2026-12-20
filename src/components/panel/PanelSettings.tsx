@@ -1,0 +1,161 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api } from "@/lib/client";
+import { toFaDigits } from "@/lib/format";
+import type { DepositType } from "@/types";
+import { useFetch } from "../hooks";
+import { useToast } from "../Providers";
+import { ErrorBox, Loading, MoneyInput, Spinner } from "../ui";
+
+type Biz = {
+  slug: string;
+  name: string;
+  description: string | null;
+  phone: string | null;
+  city: string | null;
+  address: string | null;
+  cover_url: string | null;
+  iban: string | null;
+  iban_owner_name: string | null;
+  status: "pending" | "approved" | "suspended";
+  deposit_type: DepositType;
+  deposit_value: number;
+  cancel_hours: number;
+  refund_policy: "refund" | "forfeit";
+};
+
+const STATUS = {
+  pending: { tone: "warn", text: "در انتظار تایید مدیریت — بعد از تایید در لیست نمایش داده می‌شوید" },
+  approved: { tone: "ok", text: "تایید شده و در لیست نمایش داده می‌شود" },
+  suspended: { tone: "bad", text: "تعلیق شده — با پشتیبانی تماس بگیرید" },
+} as const;
+
+export default function PanelSettings() {
+  const { data, error, loading, reload } = useFetch<{ business: Biz | null; commission: number }>("/api/panel/business");
+  const toast = useToast();
+  const [f, setF] = useState<Biz | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (data?.business) setF(data.business);
+  }, [data]);
+
+  if (loading) return <Loading />;
+  if (error || !f) return <ErrorBox text={error ?? "خطا"} onRetry={reload} />;
+  const st = STATUS[f.status];
+
+  async function save() {
+    if (!f) return;
+    setBusy(true);
+    try {
+      await api("/api/panel/business", {
+        method: "PATCH",
+        json: {
+          name: f.name,
+          description: f.description || null,
+          phone: f.phone || null,
+          city: f.city || null,
+          address: f.address || null,
+          cover_url: f.cover_url || "",
+          iban: f.iban || null,
+          iban_owner_name: f.iban_owner_name || null,
+          deposit_type: f.deposit_type,
+          deposit_value: f.deposit_type === "none" ? 0 : f.deposit_value,
+          cancel_hours: f.cancel_hours,
+          refund_policy: f.refund_policy,
+        },
+      });
+      toast.ok("تنظیمات ذخیره شد");
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const set = <K extends keyof Biz>(k: K, v: Biz[K]) => setF({ ...f, [k]: v });
+  const link = typeof window !== "undefined" ? `${window.location.origin}/b/${f.slug}` : `/b/${f.slug}`;
+
+  return (
+    <div className="stack" style={{ gap: 20, maxWidth: 760 }}>
+      <h1 style={{ fontSize: 32 }}>تنظیمات و پرداخت</h1>
+      <p className={`notice ${f.status === "approved" ? "info" : f.status === "suspended" ? "bad" : ""}`}>{st.text}</p>
+
+      <section className="card stack">
+        <h3>اطلاعات مجموعه</h3>
+        <div className="field"><label htmlFor="n">نام</label><input id="n" className="input" value={f.name} onChange={(e) => set("name", e.target.value)} /></div>
+        <div className="field"><label htmlFor="d">درباره‌ی مجموعه</label><textarea id="d" className="textarea" value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
+        <div className="form-grid">
+          <div className="field"><label htmlFor="p">تلفن</label><input id="p" className="input num" dir="ltr" value={f.phone ?? ""} onChange={(e) => set("phone", e.target.value)} /></div>
+          <div className="field"><label htmlFor="c">شهر</label><input id="c" className="input" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} /></div>
+        </div>
+        <div className="field"><label htmlFor="a">نشانی</label><input id="a" className="input" value={f.address ?? ""} onChange={(e) => set("address", e.target.value)} /></div>
+        <div className="field">
+          <label htmlFor="cv">نشانی تصویر کاور (اختیاری)</label>
+          <input id="cv" className="input" dir="ltr" placeholder="https://…" value={f.cover_url ?? ""} onChange={(e) => set("cover_url", e.target.value)} />
+          <span className="hint">لینک مستقیم یک تصویر با https</span>
+        </div>
+      </section>
+
+      <section className="card stack">
+        <h3>بیعانه و لغو نوبت</h3>
+        <p className="hint">مبلغ بیعانه را خودتان تعیین می‌کنید. برای هر خدمت هم می‌توانید در صفحه‌ی «خدمات» مبلغ جدا بگذارید.</p>
+        <div className="field">
+          <label htmlFor="dt">نوع بیعانه</label>
+          <select id="dt" className="select" value={f.deposit_type} onChange={(e) => setF({ ...f, deposit_type: e.target.value as DepositType, deposit_value: 0 })}>
+            <option value="none">بدون بیعانه</option>
+            <option value="fixed">مبلغ ثابت برای هر نوبت</option>
+            <option value="percent">درصدی از قیمت خدمت</option>
+          </select>
+        </div>
+        {f.deposit_type === "fixed" && <div className="field"><label>مبلغ بیعانه</label><MoneyInput value={f.deposit_value} onChange={(n) => set("deposit_value", n)} /></div>}
+        {f.deposit_type === "percent" && (
+          <div className="field">
+            <label htmlFor="dv">درصد بیعانه</label>
+            <div className="row"><input id="dv" className="input num" dir="ltr" inputMode="numeric" value={f.deposit_value || ""} onChange={(e) => set("deposit_value", Math.min(100, Number(e.target.value.replace(/\D/g, "")) || 0))} /><span className="mute">درصد</span></div>
+          </div>
+        )}
+        <div className="form-grid">
+          <div className="field">
+            <label htmlFor="ch">مهلت لغو (ساعت قبل از نوبت)</label>
+            <input id="ch" className="input num" dir="ltr" inputMode="numeric" value={f.cancel_hours} onChange={(e) => set("cancel_hours", Math.min(720, Number(e.target.value.replace(/\D/g, "")) || 0))} />
+          </div>
+          <div className="field">
+            <label htmlFor="rp">اگر مشتری دیر لغو کند</label>
+            <select id="rp" className="select" value={f.refund_policy} onChange={(e) => set("refund_policy", e.target.value as Biz["refund_policy"])}>
+              <option value="refund">قبل از مهلت: بیعانه برگردد؛ بعد از مهلت: بسوزد</option>
+              <option value="forfeit">همیشه بسوزد (بدون بازگشت)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section className="card stack">
+        <h3>حساب دریافت بیعانه</h3>
+        <p className="hint">
+          هنگام پرداخت، کمیسیون پلتفرم ({toFaDigits(data?.commission ?? 0)}٪) کسر و بقیه مستقیم به شبای شما واریز می‌شود. شبا باید به نام صاحب کسب‌وکار باشد.
+        </p>
+        <div className="field">
+          <label htmlFor="ib">شماره‌ی شبا</label>
+          <input id="ib" className="input num" dir="ltr" placeholder="IR000000000000000000000000" value={f.iban ?? ""} onChange={(e) => set("iban", e.target.value)} />
+        </div>
+        <div className="field"><label htmlFor="io">نام صاحب حساب</label><input id="io" className="input" value={f.iban_owner_name ?? ""} onChange={(e) => set("iban_owner_name", e.target.value)} /></div>
+      </section>
+
+      <section className="card stack">
+        <h3>لینک اختصاصی شما</h3>
+        <div className="row">
+          <input className="input num grow" dir="ltr" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+          <button className="btn soft" onClick={() => navigator.clipboard?.writeText(link).then(() => toast.ok("لینک کپی شد"))}>کپی</button>
+        </div>
+        <p className="hint">این لینک را در اینستاگرام و تلگرام بگذارید تا مشتری‌ها مستقیم نوبت بگیرند.</p>
+      </section>
+
+      <button className="btn lg" style={{ justifySelf: "start" }} disabled={busy || f.name.trim().length < 2} onClick={save}>
+        {busy ? <Spinner /> : "ذخیره‌ی تنظیمات"}
+      </button>
+    </div>
+  );
+}

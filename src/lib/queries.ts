@@ -1,0 +1,82 @@
+// خواندن داده‌های عمومی (برای صفحه‌های سروری و API های عمومی)
+import { db } from "./supabase";
+import type { BusinessCard, BusinessPublic, CategoryDTO, ServiceDTO, StaffDTO } from "@/types";
+
+const CAT_COLS = "id, slug, name, icon, hue, group_name, template";
+const BIZ_PUBLIC =
+  "id, slug, name, description, phone, city, address, cover_url, logo_url, deposit_type, deposit_value, cancel_hours, refund_policy";
+
+export async function getCategories(): Promise<CategoryDTO[]> {
+  const [{ data: cats }, { data: biz }] = await Promise.all([
+    db().from("categories").select(CAT_COLS).eq("is_active", true).order("sort"),
+    db().from("businesses").select("category_id").eq("status", "approved"),
+  ]);
+  const counts = new Map<string, number>();
+  for (const b of biz ?? []) counts.set(b.category_id, (counts.get(b.category_id) ?? 0) + 1);
+  return (cats ?? []).map((c) => ({ ...(c as CategoryDTO), count: counts.get(c.id) ?? 0 }));
+}
+
+export async function getCategoryBySlug(slug: string): Promise<CategoryDTO | null> {
+  const { data } = await db().from("categories").select(CAT_COLS).eq("slug", slug).eq("is_active", true).maybeSingle();
+  return (data as CategoryDTO | null) ?? null;
+}
+
+export async function listBusinesses(opts: { categoryId?: string; q?: string; city?: string }): Promise<BusinessCard[]> {
+  let query = db()
+    .from("businesses")
+    .select("id, slug, name, description, city, address, cover_url, logo_url, category:categories(id, slug, name, icon, hue)")
+    .eq("status", "approved")
+    .order("created_at", { ascending: false })
+    .limit(60);
+  if (opts.categoryId) query = query.eq("category_id", opts.categoryId);
+  if (opts.q) query = query.ilike("name", `%${opts.q.replace(/[%,()]/g, " ").trim()}%`);
+  if (opts.city) query = query.ilike("city", `%${opts.city.replace(/[%,()]/g, " ").trim()}%`);
+  const { data } = await query;
+  const rows = (data ?? []) as unknown as (Omit<BusinessCard, "fromPrice"> & { category: BusinessCard["category"] })[];
+  if (!rows.length) return [];
+
+  const { data: svc } = await db()
+    .from("services")
+    .select("business_id, price")
+    .in("business_id", rows.map((r) => r.id))
+    .eq("is_active", true);
+  const min = new Map<string, number>();
+  for (const s of svc ?? []) min.set(s.business_id, Math.min(min.get(s.business_id) ?? Infinity, s.price));
+  return rows.map((r) => ({ ...r, fromPrice: min.has(r.id) ? (min.get(r.id) as number) : null }));
+}
+
+export async function getBusinessPublic(slug: string): Promise<BusinessPublic | null> {
+  const { data: b } = await db()
+    .from("businesses")
+    .select(`${BIZ_PUBLIC}, category:categories(${CAT_COLS})`)
+    .eq("slug", slug)
+    .eq("status", "approved")
+    .maybeSingle();
+  if (!b) return null;
+
+  const [{ data: services }, { data: staff }, { data: hours }] = await Promise.all([
+    db()
+      .from("services")
+      .select("id, name, description, duration_min, price, deposit_type, deposit_value, attributes, sort")
+      .eq("business_id", b.id)
+      .eq("is_active", true)
+      .order("sort")
+      .order("created_at"),
+    db().from("staff").select("id, name, title, staff_services(service_id)").eq("business_id", b.id).eq("is_active", true).order("created_at"),
+    db().from("working_hours").select("staff_id, weekday, start_time, end_time").eq("business_id", b.id).is("staff_id", null).order("weekday"),
+  ]);
+
+  const staffDto: StaffDTO[] = (staff ?? []).map((s: { id: string; name: string; title: string | null; staff_services: { service_id: string }[] }) => ({
+    id: s.id,
+    name: s.name,
+    title: s.title,
+    serviceIds: (s.staff_services ?? []).map((x) => x.service_id),
+  }));
+
+  return {
+    ...(b as unknown as Omit<BusinessPublic, "services" | "staff" | "hours">),
+    services: (services ?? []) as ServiceDTO[],
+    staff: staffDto,
+    hours: hours ?? [],
+  };
+}

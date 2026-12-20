@@ -1,0 +1,42 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { Providers } from "@/components/Providers";
+
+const name = process.env.NEXT_PUBLIC_APP_NAME ?? "نوبت‌یار";
+
+export const metadata: Metadata = {
+  title: { default: `${name} — نوبت‌دهی آنلاین برای همه‌ی مشاغل`, template: `%s | ${name}` },
+  description: "آرایشگاه، دندانپزشک، کارواش، وکیل و ده‌ها شغل دیگر؛ ساعت خالی را ببینید و با بیعانه‌ی کوچک نوبتتان را قطعی کنید.",
+  applicationName: name,
+  appleWebApp: { capable: true, title: name, statusBarStyle: "default" },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0b7f7a" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e171c" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fa" dir="rtl">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;500;600;700&display=swap"
+        />
+      </head>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}
