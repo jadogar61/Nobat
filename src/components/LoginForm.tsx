@@ -9,7 +9,8 @@ import { Spinner } from "./ui";
 export function LoginForm() {
   const router = useRouter();
   const sp = useSearchParams();
-  const raw = sp.get("next") ?? "/";
+  const asOwner = sp.get("as") === "owner";
+  const raw = sp.get("next") ?? (asOwner ? "/panel" : "/");
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/"; // جلوگیری از ریدایرکت به سایت دیگر
 
   const [step, setStep] = useState<"phone" | "code">("phone");
@@ -60,10 +61,22 @@ export function LoginForm() {
 
   return (
     <div className="card auth-card stack">
+      <div className="row" role="tablist" aria-label="نوع ورود" style={{ gap: 8 }}>
+        <button type="button" role="tab" aria-selected={!asOwner} className={`btn sm ${!asOwner ? "" : "soft"}`} onClick={() => router.replace("/login")}>
+          مشتری
+        </button>
+        <button type="button" role="tab" aria-selected={asOwner} className={`btn sm ${asOwner ? "" : "soft"}`} onClick={() => router.replace("/login?as=owner")}>
+          صاحب کسب‌وکار
+        </button>
+      </div>
       <div>
-        <h1 style={{ fontSize: 32 }}>ورود یا ثبت‌نام</h1>
+        <h1 style={{ fontSize: 32 }}>{asOwner ? "ورود صاحب کسب‌وکار" : "ورود یا ثبت‌نام"}</h1>
         <p className="mute" style={{ marginTop: 6 }}>
-          {step === "phone" ? "با شماره‌ی موبایل وارد شوید؛ نیازی به رمز عبور نیست." : `کد ۶ رقمی به ${phone} پیامک شد.`}
+          {step === "phone"
+            ? asOwner
+              ? "با شماره‌ی موبایل وارد پنل مجموعه‌ی خود شوید. اگر هنوز ثبت نکرده‌اید، بعد از ورود ثبتش می‌کنید."
+              : "با شماره‌ی موبایل وارد شوید؛ نیازی به رمز عبور نیست."
+            : `کد ۶ رقمی به ${phone} پیامک شد.`}
         </p>
       </div>
 

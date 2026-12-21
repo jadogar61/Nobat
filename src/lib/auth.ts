@@ -39,7 +39,8 @@ export async function issueOtp(phone: string): Promise<string | undefined> {
     .insert({ phone, code_hash: hashCode(phone, code), expires_at: new Date(Date.now() + 5 * 60_000).toISOString() });
   if (error) throw error;
   await sendOtpSms(phone, code);
-  const dev = process.env.NODE_ENV !== "production" && (process.env.SMS_MODE ?? "console") !== "kavenegar";
+  // کد آزمایشی فقط وقتی در صفحه نشان داده می‌شود که پیامک واقعی خاموش باشد و SHOW_DEV_OTP=1 (یا حالت توسعه) باشد
+  const dev = (process.env.SMS_MODE ?? "console") !== "kavenegar" && (process.env.NODE_ENV !== "production" || process.env.SHOW_DEV_OTP === "1");
   return dev ? code : undefined;
 }
 
