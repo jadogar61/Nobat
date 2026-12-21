@@ -1,26 +1,9 @@
-import { z } from "zod";
+import { setStaffServices, staffSchema } from "@/lib/api-schemas";
 import { handler, HttpError, readJson } from "@/lib/http";
 import { requireOwner } from "@/lib/guards";
 import { db } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
-
-export const staffSchema = z.object({
-  name: z.string().trim().min(2, "نام را وارد کنید").max(60),
-  title: z.string().trim().max(60).nullish(),
-  is_active: z.boolean().optional(),
-  serviceIds: z.array(z.string().uuid()).max(100).optional(),
-});
-
-export async function setStaffServices(businessId: string, staffId: string, serviceIds: string[]) {
-  const { data: valid } = await db().from("services").select("id").eq("business_id", businessId).in("id", serviceIds.length ? serviceIds : ["00000000-0000-0000-0000-000000000000"]);
-  await db().from("staff_services").delete().eq("staff_id", staffId);
-  const rows = (valid ?? []).map((s) => ({ staff_id: staffId, service_id: s.id }));
-  if (rows.length) {
-    const { error } = await db().from("staff_services").insert(rows);
-    if (error) throw new HttpError(500, "ذخیره‌ی خدمات پرسنل ناموفق بود");
-  }
-}
 
 export const GET = handler(async () => {
   const { business } = await requireOwner();

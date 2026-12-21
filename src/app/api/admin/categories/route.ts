@@ -1,21 +1,9 @@
-import { z } from "zod";
 import { handler, HttpError, readJson } from "@/lib/http";
 import { requireRole } from "@/lib/auth";
-import { templateSchema } from "@/lib/schemas";
+import { categorySchema } from "@/lib/api-schemas";
 import { db } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
-
-export const categorySchema = z.object({
-  slug: z.string().regex(/^[a-z0-9-]{2,40}$/, "نشانی کوتاه فقط حروف کوچک انگلیسی، عدد و - باشد"),
-  name: z.string().trim().min(2, "نام دسته را وارد کنید").max(60),
-  icon: z.string().trim().min(1).max(8),
-  hue: z.number().int().min(0).max(360),
-  group_name: z.string().trim().min(1).max(40),
-  sort: z.number().int().min(0).max(10000).optional(),
-  is_active: z.boolean().optional(),
-  template: templateSchema,
-});
 
 export const GET = handler(async () => {
   await requireRole("admin");

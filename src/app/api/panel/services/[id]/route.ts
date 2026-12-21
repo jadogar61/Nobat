@@ -3,7 +3,7 @@ import { assertOwned, requireOwner } from "@/lib/guards";
 import { cleanAttributes } from "@/lib/schemas";
 import { db } from "@/lib/supabase";
 import type { Template } from "@/data/categories";
-import { serviceSchema } from "../route";
+import { serviceSchema } from "@/lib/api-schemas";
 
 export const PATCH = handler(async (req, ctx: Ctx<{ id: string }>) => {
   const { business } = await requireOwner();

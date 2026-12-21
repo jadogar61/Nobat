@@ -1,7 +1,7 @@
 import { handler, HttpError, readJson, type Ctx } from "@/lib/http";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { categorySchema } from "../route";
+import { categorySchema } from "@/lib/api-schemas";
 
 export const PATCH = handler(async (req, ctx: Ctx<{ id: string }>) => {
   await requireRole("admin");

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { serviceSchema } from "@/lib/api-schemas";
 import { handler, readJson } from "@/lib/http";
 import { requireOwner } from "@/lib/guards";
 import { cleanAttributes } from "@/lib/schemas";
@@ -6,18 +6,6 @@ import { db } from "@/lib/supabase";
 import type { Template } from "@/data/categories";
 
 export const dynamic = "force-dynamic";
-
-export const serviceSchema = z.object({
-  name: z.string().trim().min(2, "نام خدمت را وارد کنید").max(80),
-  description: z.string().trim().max(500).nullish(),
-  duration_min: z.number().int().min(5, "حداقل ۵ دقیقه").max(720),
-  price: z.number().int().min(0).max(1_000_000_000),
-  deposit_type: z.enum(["none", "fixed", "percent"]).nullish(),
-  deposit_value: z.number().int().min(0).max(1_000_000_000).optional(),
-  attributes: z.record(z.unknown()).optional(),
-  is_active: z.boolean().optional(),
-  sort: z.number().int().optional(),
-});
 
 export const GET = handler(async () => {
   const { business } = await requireOwner();

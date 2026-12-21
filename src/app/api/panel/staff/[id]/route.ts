@@ -1,7 +1,7 @@
 import { handler, HttpError, readJson, type Ctx } from "@/lib/http";
 import { assertOwned, requireOwner } from "@/lib/guards";
 import { db } from "@/lib/supabase";
-import { setStaffServices, staffSchema } from "../route";
+import { setStaffServices, staffSchema } from "@/lib/api-schemas";
 
 async function ensureAnotherActive(businessId: string, staffId: string) {
   const { count } = await db()
