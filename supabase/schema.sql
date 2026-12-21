@@ -237,3 +237,12 @@ alter table working_hours   enable row level security;
 alter table time_off        enable row level security;
 alter table appointments    enable row level security;
 alter table payments        enable row level security;
+
+-- دسترسی سرور (service_role) به جدول‌ها؛ در پروژه‌های جدید Supabase به‌صورت خودکار داده نمی‌شود.
+-- کاربران عمومی (anon/authenticated) عمداً دسترسی ندارند؛ همه‌ی کارها از سرور برنامه انجام می‌شود.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
