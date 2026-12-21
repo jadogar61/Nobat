@@ -197,6 +197,7 @@ create or replace function create_appointment(
   p_extra jsonb, p_note text, p_hold_minutes int
 ) returns appointments
 language plpgsql
+set search_path = public
 as $$
 declare
   r appointments;
@@ -218,6 +219,10 @@ begin
   return r;
 end;
 $$;
+
+-- فقط سرور (service_role) اجازه‌ی صدا زدن تابع رزرو را دارد
+revoke all on function create_appointment(uuid, uuid, uuid, uuid, timestamptz, timestamptz, int, int, jsonb, text, int) from public, anon, authenticated;
+grant execute on function create_appointment(uuid, uuid, uuid, uuid, timestamptz, timestamptz, int, int, jsonb, text, int) to service_role;
 
 -- ───────────── امنیت: RLS روشن، بدون policy ─────────────
 alter table settings        enable row level security;
