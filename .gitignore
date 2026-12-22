@@ -4,3 +4,6 @@ node_modules
 .env.local
 *.tsbuildinfo
 next-env.d.ts
+mobile/android/
+mobile/node_modules/
+mobile/capacitor.config.json
