@@ -14,6 +14,7 @@ const ITEMS: NavItem[] = [
   { href: "/panel/services", label: "خدمات", icon: "🧾" },
   { href: "/panel/staff", label: "پرسنل", icon: "👥" },
   { href: "/panel/hours", label: "ساعت کاری", icon: "⏰" },
+  { href: "/panel/portfolio", label: "نمونه‌کار", icon: "🖼️" },
   { href: "/panel/subscription", label: "اشتراک", icon: "💳" },
   { href: "/panel/settings", label: "تنظیمات و پرداخت", icon: "⚙️" },
 ];

@@ -61,6 +61,7 @@ export type BusinessPublic = Omit<BusinessCard, "category" | "fromPrice"> & {
   services: ServiceDTO[];
   staff: StaffDTO[];
   hours: HourDTO[];
+  portfolio: { id: string; image_url: string; caption: string | null }[];
 };
 
 export type AppointmentStatus = "pending_payment" | "confirmed" | "cancelled" | "completed" | "no_show" | "expired";

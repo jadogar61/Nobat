@@ -10,7 +10,7 @@ export async function requireOwner(): Promise<{ user: SessionUser; business: Own
   const user = await requireRole("owner", "admin");
   const { data } = await db()
     .from("businesses")
-    .select("*, category:categories(id, slug, name, icon, hue, template)")
+    .select("*, category:categories(id, slug, name, icon, hue, template, portfolio)")
     .eq("owner_id", user.id)
     .order("created_at")
     .limit(1)

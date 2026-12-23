@@ -17,6 +17,7 @@ type Cat = {
   group_name: string;
   sort: number;
   is_active: boolean;
+  portfolio?: boolean;
   template: Template;
   count?: number;
 };
@@ -187,6 +188,7 @@ export default function AdminCategories() {
             <div className="field"><label>مشخصات هر خدمت (صاحب کسب‌وکار پر می‌کند)</label><textarea className="textarea ltr" style={{ minHeight: 100, fontFamily: "monospace", fontSize: 12.5 }} value={json.serviceFields} onChange={(e) => setJson({ ...json, serviceFields: e.target.value })} /></div>
             <div className="field"><label>خدمات پیشنهادی (name، duration، price)</label><textarea className="textarea ltr" style={{ minHeight: 120, fontFamily: "monospace", fontSize: 12.5 }} value={json.suggestedServices} onChange={(e) => setJson({ ...json, suggestedServices: e.target.value })} /></div>
 
+            <Switch checked={!!edit.portfolio} onChange={(v) => setEdit({ ...edit, portfolio: v })} label="آلبوم نمونه‌کار برای این شغل فعال باشد" />
             <Switch checked={edit.is_active} onChange={(v) => setEdit({ ...edit, is_active: v })} label="دسته فعال باشد" />
             <button className="btn lg" disabled={busy || edit.name.trim().length < 2 || edit.slug.length < 2} onClick={save}>{busy ? <Spinner /> : "ذخیره‌ی دسته و قالب"}</button>
           </div>

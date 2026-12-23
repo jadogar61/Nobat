@@ -13,6 +13,7 @@ export const categorySchema = z.object({
   group_name: z.string().trim().min(1).max(40),
   sort: z.number().int().min(0).max(10000).optional(),
   is_active: z.boolean().optional(),
+  portfolio: z.boolean().optional(),
   template: templateSchema,
 });
 

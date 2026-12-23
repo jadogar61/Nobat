@@ -80,7 +80,7 @@ export async function getBusinessPublic(slug: string): Promise<BusinessPublic | 
   const { data: b } = await bq.maybeSingle();
   if (!b) return null;
 
-  const [{ data: services }, { data: staff }, { data: hours }] = await Promise.all([
+  const [{ data: services }, { data: staff }, { data: hours }, { data: portfolio }] = await Promise.all([
     db()
       .from("services")
       .select("id, name, description, duration_min, price, deposit_type, deposit_value, attributes, sort")
@@ -90,6 +90,7 @@ export async function getBusinessPublic(slug: string): Promise<BusinessPublic | 
       .order("created_at"),
     db().from("staff").select("id, name, title, staff_services(service_id)").eq("business_id", b.id).eq("is_active", true).order("created_at"),
     db().from("working_hours").select("staff_id, weekday, start_time, end_time").eq("business_id", b.id).is("staff_id", null).order("weekday"),
+    db().from("portfolio_items").select("id, image_url, caption").eq("business_id", b.id).order("sort").order("created_at", { ascending: false }).limit(30),
   ]);
 
   const staffDto: StaffDTO[] = (staff ?? []).map((s: { id: string; name: string; title: string | null; staff_services: { service_id: string }[] }) => ({
@@ -104,5 +105,6 @@ export async function getBusinessPublic(slug: string): Promise<BusinessPublic | 
     services: (services ?? []) as ServiceDTO[],
     staff: staffDto,
     hours: hours ?? [],
+    portfolio: (portfolio ?? []) as { id: string; image_url: string; caption: string | null }[],
   };
 }
