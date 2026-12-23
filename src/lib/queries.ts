@@ -11,10 +11,11 @@ export async function getCategories(): Promise<CategoryDTO[]> {
   const { required } = await getSubSettings();
   let bizQ = db().from("businesses").select("category_id").eq("status", "approved");
   if (required) bizQ = bizQ.gt("subscription_ends_at", new Date().toISOString());
-  const [{ data: cats }, { data: biz }] = await Promise.all([
+  const [{ data: cats, error: catErr }, { data: biz }] = await Promise.all([
     db().from("categories").select(CAT_COLS).eq("is_active", true).order("sort"),
     bizQ,
   ]);
+  if (catErr) throw catErr; // خطای دیتابیس نباید به‌صورت «دسته‌ای نیست» دیده شود
   const counts = new Map<string, number>();
   for (const b of biz ?? []) counts.set(b.category_id, (counts.get(b.category_id) ?? 0) + 1);
   return (cats ?? []).map((c) => ({ ...(c as CategoryDTO), count: counts.get(c.id) ?? 0 }));

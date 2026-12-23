@@ -19,9 +19,6 @@ export default async function Home() {
       <section className="hero">
         <div>
           <h1>هر نوبتی، فقط چند لمس فاصله دارد</h1>
-          <p className="lead">
-            آرایشگاه، دندانپزشک، کارواش، وکیل و ده‌ها شغل دیگر. ساعت‌های خالی را ببینید، بیعانه‌ی کوچکی بپردازید و نوبتتان همان لحظه قطعی می‌شود.
-          </p>
           <form className="searchbar" action="/search" role="search">
             <input className="input" name="q" placeholder="نام مجموعه را جست‌وجو کنید" aria-label="جست‌وجوی مجموعه" />
             <button className="btn" type="submit">
