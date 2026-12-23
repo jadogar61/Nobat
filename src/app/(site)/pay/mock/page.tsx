@@ -15,8 +15,8 @@ function Mock() {
   async function go(ok: boolean) {
     setBusy(ok ? "ok" : "no");
     try {
-      const r = await api<{ status: string; id: string | null }>("/api/payment/mock", { method: "POST", json: { authority, ok } });
-      router.replace(`/pay/result?status=${r.status}${r.id ? `&id=${r.id}` : ""}`);
+      const r = await api<{ status: string; id: string | null; next?: string }>("/api/payment/mock", { method: "POST", json: { authority, ok } });
+      router.replace(r.next ?? `/pay/result?status=${r.status}${r.id ? `&id=${r.id}` : ""}`);
     } catch {
       router.replace("/pay/result?status=error");
     }

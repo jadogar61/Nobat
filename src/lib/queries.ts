@@ -1,5 +1,6 @@
 // خواندن داده‌های عمومی (برای صفحه‌های سروری و API های عمومی)
 import { db } from "./supabase";
+import { getSubSettings } from "./subscription";
 import type { BusinessCard, BusinessPublic, CategoryDTO, ServiceDTO, StaffDTO } from "@/types";
 
 const CAT_COLS = "id, slug, name, icon, hue, group_name, template";
@@ -7,9 +8,12 @@ const BIZ_PUBLIC =
   "id, slug, name, description, phone, city, address, cover_url, logo_url, deposit_type, deposit_value, cancel_hours, refund_policy";
 
 export async function getCategories(): Promise<CategoryDTO[]> {
+  const { required } = await getSubSettings();
+  let bizQ = db().from("businesses").select("category_id").eq("status", "approved");
+  if (required) bizQ = bizQ.gt("subscription_ends_at", new Date().toISOString());
   const [{ data: cats }, { data: biz }] = await Promise.all([
     db().from("categories").select(CAT_COLS).eq("is_active", true).order("sort"),
-    db().from("businesses").select("category_id").eq("status", "approved"),
+    bizQ,
   ]);
   const counts = new Map<string, number>();
   for (const b of biz ?? []) counts.set(b.category_id, (counts.get(b.category_id) ?? 0) + 1);
@@ -28,6 +32,7 @@ export async function listBusinesses(opts: { categoryId?: string; q?: string; ci
     .eq("status", "approved")
     .order("created_at", { ascending: false })
     .limit(60);
+  if ((await getSubSettings()).required) query = query.gt("subscription_ends_at", new Date().toISOString());
   if (opts.categoryId) query = query.eq("category_id", opts.categoryId);
   if (opts.q) query = query.ilike("name", `%${opts.q.replace(/[%,()]/g, " ").trim()}%`);
   if (opts.city) query = query.ilike("city", `%${opts.city.replace(/[%,()]/g, " ").trim()}%`);
@@ -46,12 +51,13 @@ export async function listBusinesses(opts: { categoryId?: string; q?: string; ci
 }
 
 export async function getBusinessPublic(slug: string): Promise<BusinessPublic | null> {
-  const { data: b } = await db()
+  let bq = db()
     .from("businesses")
     .select(`${BIZ_PUBLIC}, category:categories(${CAT_COLS})`)
     .eq("slug", slug)
-    .eq("status", "approved")
-    .maybeSingle();
+    .eq("status", "approved");
+  if ((await getSubSettings()).required) bq = bq.gt("subscription_ends_at", new Date().toISOString());
+  const { data: b } = await bq.maybeSingle();
   if (!b) return null;
 
   const [{ data: services }, { data: staff }, { data: hours }] = await Promise.all([

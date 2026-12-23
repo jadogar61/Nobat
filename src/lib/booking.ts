@@ -5,6 +5,7 @@ import { computeSlots, toMs, type Slot } from "./slots";
 import { computeDeposit, computeRefund, resolveRule, splitPayment } from "./money";
 import { requestPayment, verifyPayment, type Gateway } from "./gateway";
 import { sendSms } from "./sms";
+import { getSubSettings } from "./subscription";
 import { addDays, isoDate, longDate, timeFa, todayISO } from "./jalali";
 import type { Template } from "@/data/categories";
 
@@ -24,12 +25,13 @@ export async function commissionFor(business: Row): Promise<number> {
 
 // ───────────── بارگذاری ─────────────
 export async function loadBookable(slug: string, serviceId: string) {
-  const { data: business } = await db()
+  let bq = db()
     .from("businesses")
     .select("*, category:categories(slug, name, template)")
     .eq("slug", slug)
-    .eq("status", "approved")
-    .maybeSingle();
+    .eq("status", "approved");
+  if ((await getSubSettings()).required) bq = bq.gt("subscription_ends_at", new Date().toISOString());
+  const { data: business } = await bq.maybeSingle();
   if (!business) throw new HttpError(404, "کسب‌وکار پیدا نشد");
   const { data: service } = await db()
     .from("services")
