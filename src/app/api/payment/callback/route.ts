@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { appUrl } from "@/lib/http";
 import { finalizePayment } from "@/lib/booking";
 import { finalizeSubscription } from "@/lib/subscription";
+import { finalizeAdPayment } from "@/lib/ads";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,12 @@ export async function GET(req: NextRequest) {
     if (s) {
       const back = new URL("/panel/subscription", appUrl());
       back.searchParams.set("status", s.ok ? "ok" : "failed");
+      return NextResponse.redirect(back);
+    }
+    const ad = await finalizeAdPayment(authority, ok);
+    if (ad) {
+      const back = new URL("/panel/ads", appUrl());
+      back.searchParams.set("status", ad.ok ? "ok" : "failed");
       return NextResponse.redirect(back);
     }
     const r = await finalizePayment(authority, ok);

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { handler, HttpError, readJson } from "@/lib/http";
 import { finalizePayment } from "@/lib/booking";
 import { finalizeSubscription } from "@/lib/subscription";
+import { finalizeAdPayment } from "@/lib/ads";
 
 // درگاه آزمایشی: فقط وقتی PAYMENT_MODE=mock باشد کار می‌کند
 export const POST = handler(async (req) => {
@@ -9,6 +10,8 @@ export const POST = handler(async (req) => {
   const { authority, ok } = z.object({ authority: z.string().startsWith("MOCK"), ok: z.boolean() }).parse(await readJson(req));
   const s = await finalizeSubscription(authority, ok);
   if (s) return { status: s.ok ? "ok" : "failed", id: null, next: `/panel/subscription?status=${s.ok ? "ok" : "failed"}` };
+  const ad = await finalizeAdPayment(authority, ok);
+  if (ad) return { status: ad.ok ? "ok" : "failed", id: null, next: `/panel/ads?status=${ad.ok ? "ok" : "failed"}` };
   const r = await finalizePayment(authority, ok);
   return { status: r.ok ? "ok" : (r.reason ?? "failed"), id: r.appointmentId ?? null };
 });

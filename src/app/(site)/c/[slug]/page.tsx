@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { BusinessList } from "@/components/BusinessList";
 import { getCategoryBySlug, listBusinesses } from "@/lib/queries";
 import { selectedCity } from "@/lib/city";
+import { AdBanner } from "@/components/AdBanner";
+import { getActiveAds } from "@/lib/ads";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const cat = await getCategoryBySlug(slug);
   if (!cat) notFound();
-  const items = await listBusinesses({ categoryId: cat.id, city: await selectedCity() });
+  const city = await selectedCity();
+  const [items, ads] = await Promise.all([listBusinesses({ categoryId: cat.id, city }), getActiveAds({ city, categoryId: cat.id })]);
 
   return (
     <>
@@ -37,6 +40,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </div>
       </div>
       <div className="wrap page" style={{ paddingTop: 8 }}>
+        <AdBanner ads={ads} />
         {items.length > 0 ? (
           <BusinessList items={items} />
         ) : (

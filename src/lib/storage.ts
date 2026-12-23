@@ -24,3 +24,10 @@ export async function removeImage(path: string | null | undefined) {
   if (!path) return;
   await db().storage.from(BUCKET).remove([path]).catch(() => null);
 }
+
+/** مسیر فایل داخل باکت را از آدرس عمومی بیرون می‌کشد (برای حذف) */
+export function pathFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const i = url.indexOf(`/${BUCKET}/`);
+  return i >= 0 ? decodeURIComponent(url.slice(i + BUCKET.length + 2).split("?")[0]) : null;
+}

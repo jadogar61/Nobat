@@ -1,15 +1,19 @@
 import { CategoryBrowser } from "@/components/CategoryBrowser";
 import { getCategories } from "@/lib/queries";
 import { selectedCity } from "@/lib/city";
+import { AdBanner } from "@/components/AdBanner";
+import { getActiveAds, type AdItem } from "@/lib/ads";
 import type { CategoryDTO } from "@/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   let categories: CategoryDTO[] = [];
+  let ads: AdItem[] = [];
   let failed = false;
   try {
-    categories = await getCategories(await selectedCity());
+    const city = await selectedCity();
+    [categories, ads] = await Promise.all([getCategories(city), getActiveAds({ city })]);
   } catch (e) {
     console.error("[home]", e);
     failed = true;
@@ -53,6 +57,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <AdBanner ads={ads} />
 
       {failed && (
         <p className="notice" style={{ marginTop: 24 }}>
