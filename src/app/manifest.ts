@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
+import { getPublicConfig } from "@/lib/config";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { name } = await getPublicConfig();
   return {
-    name: process.env.NEXT_PUBLIC_APP_NAME ?? "نوبت‌یار",
-    short_name: "نوبت‌یار",
+    name,
+    short_name: name.slice(0, 12),
     description: "نوبت‌دهی آنلاین برای همه‌ی مشاغل",
     lang: "fa",
     dir: "rtl",

@@ -16,6 +16,12 @@ export function BusinessList({ items }: { items: BusinessCard[] }) {
               {b.category.name}
               {b.city ? ` — ${b.city}` : ""}
             </span>
+            {!!b.rating_count && (
+              <span style={{ fontSize: 13.5 }}>
+                <span aria-hidden>⭐</span> <b className="num">{Number(b.rating_avg).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}</b>
+                <span className="mute"> ({b.rating_count.toLocaleString("fa-IR")} نظر)</span>
+              </span>
+            )}
             {b.fromPrice !== null && (
               <span style={{ fontSize: 13.5 }}>
                 از <b className="num">{formatNumber(b.fromPrice)}</b> تومان

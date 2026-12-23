@@ -24,7 +24,7 @@ export default function AdminSettings() {
 
   return (
     <div className="stack" style={{ gap: 18, maxWidth: 560 }}>
-      <h1 style={{ fontSize: 32 }}>کمیسیون</h1>
+      <h2 style={{ fontSize: 24 }}>کمیسیون</h2>
       <div className="card stack">
         <div className="field">
           <label htmlFor="c">درصد کمیسیون پیش‌فرض از هر بیعانه</label>

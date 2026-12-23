@@ -5,12 +5,13 @@ import type { BusinessCard, BusinessPublic, CategoryDTO, ServiceDTO, StaffDTO } 
 
 const CAT_COLS = "id, slug, name, icon, hue, group_name, template";
 const BIZ_PUBLIC =
-  "id, slug, name, description, phone, city, address, cover_url, logo_url, deposit_type, deposit_value, cancel_hours, refund_policy";
+  "id, slug, name, description, phone, city, address, cover_url, logo_url, deposit_type, deposit_value, cancel_hours, refund_policy, rating_avg, rating_count";
 
-export async function getCategories(): Promise<CategoryDTO[]> {
+export async function getCategories(city?: string): Promise<CategoryDTO[]> {
   const { required } = await getSubSettings();
   let bizQ = db().from("businesses").select("category_id").eq("status", "approved");
   if (required) bizQ = bizQ.gt("subscription_ends_at", new Date().toISOString());
+  if (city) bizQ = bizQ.ilike("city", `%${city.replace(/[%,()]/g, " ").trim()}%`);
   const [{ data: cats, error: catErr }, { data: biz }] = await Promise.all([
     db().from("categories").select(CAT_COLS).eq("is_active", true).order("sort"),
     bizQ,
@@ -29,13 +30,31 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryDTO | nul
 export async function listBusinesses(opts: { categoryId?: string; q?: string; city?: string }): Promise<BusinessCard[]> {
   let query = db()
     .from("businesses")
-    .select("id, slug, name, description, city, address, cover_url, logo_url, category:categories(id, slug, name, icon, hue)")
+    .select("id, slug, name, description, city, address, cover_url, logo_url, rating_avg, rating_count, category:categories(id, slug, name, icon, hue)")
     .eq("status", "approved")
+    .order("rating_score", { ascending: false })
+    .order("rating_count", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(60);
   if ((await getSubSettings()).required) query = query.gt("subscription_ends_at", new Date().toISOString());
   if (opts.categoryId) query = query.eq("category_id", opts.categoryId);
-  if (opts.q) query = query.ilike("name", `%${opts.q.replace(/[%,()]/g, " ").trim()}%`);
+  const term = opts.q ? opts.q.replace(/[%,()*]/g, " ").trim() : "";
+  if (term) {
+    // نام مجموعه، نام فرد (صاحب یا پرسنل) یا نام شغل
+    const [{ data: st }, { data: ow }, { data: cats }] = await Promise.all([
+      db().from("staff").select("business_id").ilike("name", `%${term}%`).eq("is_active", true).limit(50),
+      db().from("users").select("id").ilike("name", `%${term}%`).limit(50),
+      db().from("categories").select("id").ilike("name", `%${term}%`).limit(20),
+    ]);
+    const parts = [`name.ilike.%${term}%`];
+    const bizIds = [...new Set((st ?? []).map((s: { business_id: string }) => s.business_id))];
+    const ownerIds = (ow ?? []).map((u: { id: string }) => u.id);
+    const catIds = (cats ?? []).map((c: { id: string }) => c.id);
+    if (bizIds.length) parts.push(`id.in.(${bizIds.join(",")})`);
+    if (ownerIds.length) parts.push(`owner_id.in.(${ownerIds.join(",")})`);
+    if (catIds.length) parts.push(`category_id.in.(${catIds.join(",")})`);
+    query = query.or(parts.join(","));
+  }
   if (opts.city) query = query.ilike("city", `%${opts.city.replace(/[%,()]/g, " ").trim()}%`);
   const { data } = await query;
   const rows = (data ?? []) as unknown as (Omit<BusinessCard, "fromPrice"> & { category: BusinessCard["category"] })[];

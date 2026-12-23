@@ -10,7 +10,7 @@ const ITEMS: NavItem[] = [
   { href: "/admin/businesses", label: "کسب‌وکارها", icon: "🏪" },
   { href: "/admin/categories", label: "دسته‌ها و قالب‌ها", icon: "🧩" },
   { href: "/admin/payments", label: "مالی و بازگشت وجه", icon: "💳" },
-  { href: "/admin/settings", label: "کمیسیون و اشتراک", icon: "⚙️" },
+  { href: "/admin/settings", label: "تنظیمات", icon: "⚙️" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

@@ -5,7 +5,7 @@ import { api } from "@/lib/client";
 import { toFaDigits } from "@/lib/format";
 import type { DepositType } from "@/types";
 import { useFetch } from "../hooks";
-import { useToast } from "../Providers";
+import { useConfig, useToast } from "../Providers";
 import { ErrorBox, Loading, MoneyInput, Spinner } from "../ui";
 
 type Biz = {
@@ -34,6 +34,7 @@ const STATUS = {
 export default function PanelSettings() {
   const { data, error, loading, reload } = useFetch<{ business: Biz | null; commission: number }>("/api/panel/business");
   const toast = useToast();
+  const { cities } = useConfig();
   const [f, setF] = useState<Biz | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -89,7 +90,19 @@ export default function PanelSettings() {
         <div className="field"><label htmlFor="d">درباره‌ی مجموعه</label><textarea id="d" className="textarea" value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
         <div className="form-grid">
           <div className="field"><label htmlFor="p">تلفن</label><input id="p" className="input num" dir="ltr" value={f.phone ?? ""} onChange={(e) => set("phone", e.target.value)} /></div>
-          <div className="field"><label htmlFor="c">شهر</label><input id="c" className="input" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} /></div>
+          <div className="field"><label htmlFor="c">شهر</label>cities.length ? (
+            <select id="c" className="input" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)}>
+              <option value="">انتخاب کنید</option>
+              {f.city && !cities.includes(f.city) && <option value={f.city}>{f.city}</option>}
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input id="c" className="input" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} />
+          )</div>
         </div>
         <div className="field"><label htmlFor="a">نشانی</label><input id="a" className="input" value={f.address ?? ""} onChange={(e) => set("address", e.target.value)} /></div>
         <div className="field">

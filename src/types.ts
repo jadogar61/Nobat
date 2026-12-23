@@ -47,6 +47,8 @@ export type BusinessCard = {
   logo_url: string | null;
   category: Pick<CategoryDTO, "id" | "slug" | "name" | "icon" | "hue">;
   fromPrice: number | null;
+  rating_avg?: number;
+  rating_count?: number;
 };
 
 export type BusinessPublic = Omit<BusinessCard, "category" | "fromPrice"> & {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BusinessList } from "@/components/BusinessList";
 import { getCategoryBySlug, listBusinesses } from "@/lib/queries";
+import { selectedCity } from "@/lib/city";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const cat = await getCategoryBySlug(slug);
   if (!cat) notFound();
-  const items = await listBusinesses({ categoryId: cat.id });
+  const items = await listBusinesses({ categoryId: cat.id, city: await selectedCity() });
 
   return (
     <>

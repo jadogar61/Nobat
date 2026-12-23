@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/client";
 import { useFetch, useMe } from "./hooks";
+import { useConfig } from "./Providers";
 import { Loading, Spinner } from "./ui";
 import type { CategoryDTO } from "@/types";
 
 /** ثبت کسب‌وکار: انتخاب شغل → اطلاعات مجموعه */
 export function StartBusiness() {
+  const { cities } = useConfig();
   const router = useRouter();
   const { user, loading: meLoading } = useMe();
   const { data, loading } = useFetch<{ categories: CategoryDTO[] }>("/api/categories");
@@ -101,7 +103,18 @@ export function StartBusiness() {
           </div>
           <div className="field">
             <label htmlFor="bc">شهر</label>
-            <input id="bc" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+            cities.length ? (
+              <select id="bc" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })}>
+                <option value="">انتخاب کنید</option>
+                {cities.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input id="bc" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+            )
           </div>
         </div>
         <div className="field">

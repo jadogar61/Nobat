@@ -1,17 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { getPublicConfig } from "@/lib/config";
 
-const name = process.env.NEXT_PUBLIC_APP_NAME ?? "نوبت‌یار";
+export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: { default: `${name} — نوبت‌دهی آنلاین برای همه‌ی مشاغل`, template: `%s | ${name}` },
-  description: "آرایشگاه، دندانپزشک، کارواش، وکیل و ده‌ها شغل دیگر؛ ساعت خالی را ببینید و با بیعانه‌ی کوچک نوبتتان را قطعی کنید.",
-  applicationName: name,
-  appleWebApp: { capable: true, title: name, statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
-  formatDetection: { telephone: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { name } = await getPublicConfig();
+  return {
+    title: { default: `${name} — نوبت‌دهی آنلاین برای همه‌ی مشاغل`, template: `%s | ${name}` },
+    description: "نوبت‌دهی آنلاین برای آرایشگاه، دندانپزشک، کارواش، وکیل و ده‌ها شغل دیگر؛ ساعت خالی را ببینید و با بیعانه‌ی کوچک نوبتتان را قطعی کنید.",
+    applicationName: name,
+    appleWebApp: { capable: true, title: name, statusBarStyle: "default" },
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+    formatDetection: { telephone: false },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -23,7 +27,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const config = await getPublicConfig();
   return (
     <html lang="fa" dir="rtl">
       <head>
@@ -35,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers config={config}>{children}</Providers>
       </body>
     </html>
   );

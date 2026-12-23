@@ -1,6 +1,7 @@
 // هسته‌ی رزرو: ساعت‌های خالی، ثبت نوبت، پرداخت و تسهیم، لغو و اعلان‌ها
 import { db } from "./supabase";
-import { HttpError, appUrl, appName } from "./http";
+import { HttpError, appUrl } from "./http";
+import { getPublicConfig } from "./config";
 import { computeSlots, toMs, type Slot } from "./slots";
 import { computeDeposit, computeRefund, resolveRule, splitPayment } from "./money";
 import { requestPayment, verifyPayment, type Gateway } from "./gateway";
@@ -310,7 +311,7 @@ async function notifyConfirmed(id: string) {
   try {
     const n = await loadForNotify(id);
     if (!n) return;
-    await sendSms(n.a.customer.phone, `نوبت شما در ${n.a.business.name} برای ${n.when} تایید شد. — ${appName()}`);
+    await sendSms(n.a.customer.phone, `نوبت شما در ${n.a.business.name} برای ${n.when} تایید شد. — ${(await getPublicConfig()).name}`);
     if (n.ownerPhone) await sendSms(n.ownerPhone, `نوبت جدید: ${n.a.customer.name ?? n.a.customer.phone} | ${n.a.service.name} | ${n.when}`);
   } catch (e) {
     console.error("[notify]", e);

@@ -2,13 +2,18 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
+import type { PublicConfig } from "@/lib/config";
+
 type Toast = { id: number; text: string; tone: "ok" | "bad" };
 type ToastApi = { ok: (t: string) => void; error: (t: string) => void };
 
 const Ctx = createContext<ToastApi>({ ok: () => {}, error: () => {} });
 export const useToast = () => useContext(Ctx);
 
-export function Providers({ children }: { children: React.ReactNode }) {
+const ConfigCtx = createContext<PublicConfig>({ name: "نوبت‌یار", supportPhone: "", cities: [] });
+export const useConfig = () => useContext(ConfigCtx);
+
+export function Providers({ children, config }: { children: React.ReactNode; config: PublicConfig }) {
   const [items, setItems] = useState<Toast[]>([]);
 
   const push = useCallback((text: string, tone: Toast["tone"]) => {
@@ -26,6 +31,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
+    <ConfigCtx.Provider value={config}>
     <Ctx.Provider value={api}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
@@ -36,5 +42,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
         ))}
       </div>
     </Ctx.Provider>
+    </ConfigCtx.Provider>
   );
 }

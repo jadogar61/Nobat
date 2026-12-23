@@ -1,5 +1,6 @@
 import { CategoryBrowser } from "@/components/CategoryBrowser";
 import { getCategories } from "@/lib/queries";
+import { selectedCity } from "@/lib/city";
 import type { CategoryDTO } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export default async function Home() {
   let categories: CategoryDTO[] = [];
   let failed = false;
   try {
-    categories = await getCategories();
+    categories = await getCategories(await selectedCity());
   } catch (e) {
     console.error("[home]", e);
     failed = true;
@@ -20,7 +21,7 @@ export default async function Home() {
         <div>
           <h1>هر نوبتی، فقط چند لمس فاصله دارد</h1>
           <form className="searchbar" action="/search" role="search">
-            <input className="input" name="q" placeholder="نام مجموعه را جست‌وجو کنید" aria-label="جست‌وجوی مجموعه" />
+            <input className="input" name="q" placeholder="نام مجموعه، فرد یا شغل را جست‌وجو کنید" aria-label="جست‌وجوی مجموعه" />
             <button className="btn" type="submit">
               جست‌وجو
             </button>
