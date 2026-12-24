@@ -1,5 +1,6 @@
 // اشتراک ماهانه‌ی کسب‌وکارها: قیمت پلن‌ها را مدیر تعیین می‌کند و تمام مبلغ به پذیرنده‌ی اصلی (پلتفرم) می‌رسد
 import { db } from "./supabase";
+import { ttl } from "./cache";
 import { HttpError, appUrl } from "./http";
 import { requestPayment, verifyPayment, type Gateway } from "./gateway";
 import { getPublicConfig } from "./config";
@@ -13,7 +14,11 @@ export type Plan = { months: number; price: number };
 export type SubSettings = { required: boolean; plans: Plan[] };
 
 /** تنظیمات اشتراک؛ قیمت صفر یعنی آن پلن غیرفعال است */
-export async function getSubSettings(): Promise<SubSettings> {
+export function getSubSettings(): Promise<SubSettings> {
+  return ttl("subsettings", 15_000, loadSubSettings);
+}
+
+async function loadSubSettings(): Promise<SubSettings> {
   const { data } = await db().from("settings").select("key, value").in("key", ["subscription_required", "subscription_plans"]);
   const m = new Map<string, unknown>((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value] as [string, unknown]));
   const stored = (m.get("subscription_plans") ?? {}) as Record<string, number>;

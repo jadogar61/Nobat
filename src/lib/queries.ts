@@ -1,5 +1,6 @@
 // خواندن داده‌های عمومی (برای صفحه‌های سروری و API های عمومی)
 import { db } from "./supabase";
+import { ttl } from "./cache";
 import { getSubSettings } from "./subscription";
 import type { BusinessCard, BusinessPublic, CategoryDTO, ServiceDTO, StaffDTO } from "@/types";
 
@@ -7,7 +8,11 @@ const CAT_COLS = "id, slug, name, icon, hue, group_name, template";
 const BIZ_PUBLIC =
   "id, slug, name, description, phone, city, address, cover_url, logo_url, lat, lng, photos, deposit_type, deposit_value, cancel_hours, refund_policy, rating_avg, rating_count";
 
-export async function getCategories(city?: string): Promise<CategoryDTO[]> {
+export function getCategories(city?: string): Promise<CategoryDTO[]> {
+  return ttl(`cats:${city ?? ""}`, 20_000, () => loadCategories(city));
+}
+
+async function loadCategories(city?: string): Promise<CategoryDTO[]> {
   const { required } = await getSubSettings();
   let bizQ = db().from("businesses").select("category_id").eq("status", "approved");
   if (required) bizQ = bizQ.gt("subscription_ends_at", new Date().toISOString());

@@ -1,5 +1,6 @@
 // تبلیغات: بنر در صفحه‌ی اصلی و دسته‌ها. مدیر رایگان می‌گذارد؛ صاحب کسب‌وکار با پرداخت هزینه.
 import { db } from "./supabase";
+import { ttl } from "./cache";
 import { HttpError, appUrl } from "./http";
 import { requestPayment, verifyPayment, type Gateway } from "./gateway";
 
@@ -21,7 +22,11 @@ export async function getAdPlans(): Promise<AdPlan[]> {
 
 export type AdItem = { id: string; title: string; text: string | null; image_url: string | null; href: string; external: boolean };
 
-export async function getActiveAds(opts: { city?: string; categoryId?: string } = {}): Promise<AdItem[]> {
+export function getActiveAds(opts: { city?: string; categoryId?: string } = {}): Promise<AdItem[]> {
+  return ttl(`ads:${opts.city ?? ""}:${opts.categoryId ?? ""}`, 30_000, () => loadActiveAds(opts));
+}
+
+async function loadActiveAds(opts: { city?: string; categoryId?: string }): Promise<AdItem[]> {
   try {
     let q = db()
       .from("ads")

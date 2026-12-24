@@ -1,5 +1,6 @@
 // تنظیمات عمومی که مدیر کل در پنل عوض می‌کند: نام برنامه، شماره‌ی پشتیبانی، شهرها
 import { db } from "./supabase";
+import { clearCache } from "./cache";
 import { DEFAULT_CITIES } from "@/data/cities";
 
 export type PublicConfig = { name: string; supportPhone: string; cities: string[] };
@@ -9,6 +10,7 @@ let cache: { at: number; v: PublicConfig } | null = null;
 
 export function resetConfigCache() {
   cache = null;
+  clearCache();
 }
 
 /** نتیجه ۳۰ ثانیه در حافظه می‌ماند تا هر صفحه یک درخواست اضافه به دیتابیس نزند */
