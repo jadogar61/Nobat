@@ -53,6 +53,9 @@ export type BusinessCard = {
 
 export type BusinessPublic = Omit<BusinessCard, "category" | "fromPrice"> & {
   phone: string | null;
+  lat: number | null;
+  lng: number | null;
+  photos: { url: string }[] | null;
   deposit_type: DepositType;
   deposit_value: number;
   cancel_hours: number;

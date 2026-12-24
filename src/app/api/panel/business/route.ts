@@ -75,7 +75,8 @@ const patchSchema = z
     phone: z.string().trim().max(20).nullable(),
     city: z.string().trim().max(60).nullable(),
     address: z.string().trim().max(300).nullable(),
-    cover_url: z.union([z.string().url("نشانی تصویر معتبر نیست").startsWith("https://", "نشانی تصویر باید https باشد"), z.literal(""), z.null()]),
+    lat: z.number().min(-90).max(90).nullable(),
+    lng: z.number().min(-180).max(180).nullable(),
     iban: z.string().trim().max(40).nullable(),
     iban_owner_name: z.string().trim().max(80).nullable(),
     deposit_type: z.enum(["none", "fixed", "percent"]),
@@ -92,7 +93,6 @@ export const PATCH = handler(async (req) => {
   const body = patchSchema.parse(await readJson(req));
   const update: Record<string, unknown> = { ...body };
 
-  if (body.cover_url === "") update.cover_url = null;
   if (body.reminder_text === "") update.reminder_text = null;
   if (body.iban !== undefined) {
     if (body.iban) {

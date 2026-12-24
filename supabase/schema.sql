@@ -378,3 +378,5 @@ revoke all on function take_sms_credit(uuid) from public, anon, authenticated;
 revoke all on function add_sms_credits(uuid, int) from public, anon, authenticated;
 grant execute on function take_sms_credit(uuid) to service_role;
 grant execute on function add_sms_credits(uuid, int) to service_role;
+-- نوبت تو — نسخه ۵: عکس‌های محیط کار (گالری). لوگو، کاور، lat و lng از قبل وجود دارند.
+alter table businesses add column if not exists photos jsonb not null default '[]'::jsonb;

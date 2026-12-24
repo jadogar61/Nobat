@@ -5,7 +5,7 @@ import type { BusinessCard, BusinessPublic, CategoryDTO, ServiceDTO, StaffDTO } 
 
 const CAT_COLS = "id, slug, name, icon, hue, group_name, template";
 const BIZ_PUBLIC =
-  "id, slug, name, description, phone, city, address, cover_url, logo_url, deposit_type, deposit_value, cancel_hours, refund_policy, rating_avg, rating_count";
+  "id, slug, name, description, phone, city, address, cover_url, logo_url, lat, lng, photos, deposit_type, deposit_value, cancel_hours, refund_policy, rating_avg, rating_count";
 
 export async function getCategories(city?: string): Promise<CategoryDTO[]> {
   const { required } = await getSubSettings();

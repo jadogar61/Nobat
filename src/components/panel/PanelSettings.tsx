@@ -8,6 +8,7 @@ import { useFetch } from "../hooks";
 import { useConfig, useToast } from "../Providers";
 import { ErrorBox, Loading, MoneyInput, Spinner, Switch } from "../ui";
 import { DEFAULT_REMINDER } from "@/lib/reminder-text";
+import PanelPlace from "./PanelPlace";
 
 type Biz = {
   slug: string;
@@ -16,7 +17,8 @@ type Biz = {
   phone: string | null;
   city: string | null;
   address: string | null;
-  cover_url: string | null;
+  lat: number | null;
+  lng: number | null;
   iban: string | null;
   iban_owner_name: string | null;
   status: "pending" | "approved" | "suspended";
@@ -102,7 +104,8 @@ export default function PanelSettings() {
           phone: f.phone || null,
           city: f.city || null,
           address: f.address || null,
-          cover_url: f.cover_url || "",
+          lat: f.lat ?? null,
+          lng: f.lng ?? null,
           iban: f.iban || null,
           iban_owner_name: f.iban_owner_name || null,
           deposit_type: f.deposit_type,
@@ -122,6 +125,18 @@ export default function PanelSettings() {
     }
   }
 
+  function locate() {
+    if (!navigator.geolocation) return toast.error("مرورگر شما موقعیت‌یابی را پشتیبانی نمی‌کند");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setF((cur) => (cur ? { ...cur, lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) } : cur));
+        toast.ok("موقعیت ثبت شد؛ ذخیره‌ی تنظیمات را بزنید");
+      },
+      () => toast.error("اجازه‌ی دسترسی به موقعیت داده نشد. GPS و دسترسی مرورگر را بررسی کنید"),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
+
   const set = <K extends keyof Biz>(k: K, v: Biz[K]) => setF({ ...f, [k]: v });
   const link = typeof window !== "undefined" ? `${window.location.origin}/b/${f.slug}` : `/b/${f.slug}`;
 
@@ -136,7 +151,8 @@ export default function PanelSettings() {
         <div className="field"><label htmlFor="d">درباره‌ی مجموعه</label><textarea id="d" className="textarea" value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
         <div className="form-grid">
           <div className="field"><label htmlFor="p">تلفن</label><input id="p" className="input num" dir="ltr" value={f.phone ?? ""} onChange={(e) => set("phone", e.target.value)} /></div>
-          <div className="field"><label htmlFor="c">شهر</label>cities.length ? (
+          <div className="field"><label htmlFor="c">شهر</label>
+          {cities.length ? (
             <select id="c" className="input" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)}>
               <option value="">انتخاب کنید</option>
               {f.city && !cities.includes(f.city) && <option value={f.city}>{f.city}</option>}
@@ -148,14 +164,23 @@ export default function PanelSettings() {
             </select>
           ) : (
             <input id="c" className="input" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} />
-          )</div>
+          )}</div>
         </div>
         <div className="field"><label htmlFor="a">نشانی</label><input id="a" className="input" value={f.address ?? ""} onChange={(e) => set("address", e.target.value)} /></div>
         <div className="field">
-          <label htmlFor="cv">نشانی تصویر کاور (اختیاری)</label>
-          <input id="cv" className="input" dir="ltr" placeholder="https://…" value={f.cover_url ?? ""} onChange={(e) => set("cover_url", e.target.value)} />
-          <span className="hint">لینک مستقیم یک تصویر با https</span>
+          <label>موقعیت روی نقشه</label>
+          <div className="row wrap-r" style={{ gap: 8 }}>
+            <button type="button" className="btn sm soft" onClick={locate}>📍 ثبت موقعیت فعلی من</button>
+            {f.lat != null && f.lng != null && (
+              <>
+                <span className="hint num" dir="ltr">{f.lat.toFixed(5)}, {f.lng.toFixed(5)}</span>
+                <button type="button" className="btn sm danger" onClick={() => setF({ ...f, lat: null, lng: null })}>حذف</button>
+              </>
+            )}
+          </div>
+          <span className="hint">وقتی داخل مغازه یا مطب هستید دکمه را بزنید و GPS گوشی را روشن کنید. مشتری‌ها با دکمه‌ی «مسیریابی» به شما می‌رسند. بعد از ثبت، «ذخیره‌ی تنظیمات» را بزنید.</span>
         </div>
+        <PanelPlace />
       </section>
 
       <section className="card stack">
