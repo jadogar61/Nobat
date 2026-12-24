@@ -64,6 +64,7 @@ export async function availableSlots(o: {
   template: Template;
   staffId: string; // "any" یا شناسه
   date: string;
+  excludeId?: string; // نوبتی که در حال جابه‌جایی است و نباید خودش مانع شود
 }): Promise<Slot[]> {
   const { business, service, template, staffId, date } = o;
   const today = todayISO();
@@ -79,7 +80,7 @@ export async function availableSlots(o: {
     db().from("working_hours").select("staff_id, weekday, start_time, end_time").eq("business_id", business.id),
     db()
       .from("appointments")
-      .select("staff_id, starts_at, ends_at, status, hold_expires_at")
+      .select("id, staff_id, starts_at, ends_at, status, hold_expires_at")
       .eq("business_id", business.id)
       .in("status", ["pending_payment", "confirmed"])
       .lt("starts_at", dayEnd)
@@ -89,6 +90,7 @@ export async function availableSlots(o: {
 
   const now = Date.now();
   const busy = (appts.data ?? [])
+    .filter((a) => !(o.excludeId && a.id === o.excludeId))
     .filter((a) => a.status === "confirmed" || (a.hold_expires_at && new Date(a.hold_expires_at).getTime() > now))
     .map((a) => ({ staff_id: a.staff_id as string, start: new Date(a.starts_at).getTime(), end: new Date(a.ends_at).getTime() }));
   const timeOff = (off.data ?? []).map((t) => ({ staff_id: t.staff_id as string | null, start: new Date(t.starts_at).getTime(), end: new Date(t.ends_at).getTime() }));
@@ -328,6 +330,40 @@ async function notifyCancelled(id: string, by: "customer" | "owner", refund: num
     } else if (n.ownerPhone) {
       await sendSms(n.ownerPhone, `لغو نوبت: ${n.a.customer.name ?? n.a.customer.phone} | ${n.a.service.name} | ${n.when}`);
     }
+  } catch (e) {
+    console.error("[notify]", e);
+  }
+}
+
+
+// ───────────── جابه‌جایی نوبت توسط مجموعه ─────────────
+/** زمان نوبت را عوض می‌کند (همان پرسنل و همان خدمت). بیعانه‌ی پرداخت‌شده سر جایش می‌ماند. */
+export async function rescheduleAppointment(a: Row, date: string, time: string): Promise<void> {
+  const { data: service } = await db().from("services").select("*").eq("id", a.service_id).maybeSingle();
+  if (!service) throw new HttpError(404, "خدمت پیدا نشد");
+  const template = a.business.category.template as Template;
+  const slots = await availableSlots({ business: a.business, service, template, staffId: a.staff_id, date, excludeId: a.id });
+  if (!slots.some((s) => s.time === time)) throw new HttpError(409, "این ساعت خالی نیست؛ ساعت دیگری انتخاب کنید");
+
+  const startMs = toMs(date, time);
+  const endMs = startMs + service.duration_min * 60_000;
+  const { error } = await db()
+    .from("appointments")
+    .update({ starts_at: new Date(startMs).toISOString(), ends_at: new Date(endMs).toISOString(), reminder_sent_at: null })
+    .eq("id", a.id)
+    .eq("status", "confirmed");
+  if (error) {
+    if (error.code === "23P01") throw new HttpError(409, "این ساعت همین الان رزرو شد؛ ساعت دیگری انتخاب کنید");
+    throw error;
+  }
+  await notifyRescheduled(a.id);
+}
+
+async function notifyRescheduled(id: string) {
+  try {
+    const n = await loadForNotify(id);
+    if (!n) return;
+    await sendSms(n.a.customer.phone, `زمان نوبت شما در ${n.a.business.name} توسط مجموعه به ${n.when} تغییر کرد. در صورت عدم تطابق با مجموعه تماس بگیرید.`);
   } catch (e) {
     console.error("[notify]", e);
   }
