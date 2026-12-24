@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { toFaDigits } from "@/lib/format";
+import { formatToman, toFaDigits } from "@/lib/format";
 import type { DepositType } from "@/types";
 import { useFetch } from "../hooks";
 import { useConfig, useToast } from "../Providers";
@@ -33,6 +33,47 @@ const STATUS = {
   approved: { tone: "ok", text: "تایید شده و در لیست نمایش داده می‌شود" },
   suspended: { tone: "bad", text: "تعلیق شده — با پشتیبانی تماس بگیرید" },
 } as const;
+
+/** هزینه و اعتبار پیامک یادآوری؛ با روشن بودن کلید دیده می‌شود. اگر مدیر قیمتی نگذاشته باشد (رایگان) چیزی نشان نمی‌دهد. */
+function SmsCredit() {
+  const { data, error } = useFetch<{ unitPrice: number; credits: number; packs: { count: number; price: number }[] }>("/api/panel/sms");
+  const toast = useToast();
+  const [busy, setBusy] = useState<number | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+  useEffect(() => {
+    setResult(new URLSearchParams(window.location.search).get("sms"));
+  }, []);
+  if (error || !data || data.unitPrice <= 0) return null;
+
+  async function buy(count: number) {
+    setBusy(count);
+    try {
+      const r = await api<{ url: string }>("/api/panel/sms", { method: "POST", json: { count } });
+      window.location.href = r.url;
+    } catch (e) {
+      toast.error((e as Error).message);
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      {result === "ok" && <p className="notice info">پرداخت انجام شد و اعتبار پیامک شما اضافه شد.</p>}
+      {result === "failed" && <p className="notice bad">پرداخت انجام نشد. اگر مبلغی کسر شده، تا چند ساعت دیگر برمی‌گردد.</p>}
+      <p>
+        هزینه‌ی هر پیامک: <b>{formatToman(data.unitPrice)}</b> · اعتبار شما: <b>{toFaDigits(data.credits)} پیامک</b>
+      </p>
+      {data.credits < 1 && <p className="notice bad">اعتبار پیامک ندارید؛ تا خرید اعتبار، یادآوری برای مشتری‌ها ارسال نمی‌شود.</p>}
+      <div className="row wrap-r" style={{ gap: 8 }}>
+        {data.packs.map((p) => (
+          <button key={p.count} type="button" className="btn sm soft" disabled={busy !== null} onClick={() => buy(p.count)}>
+            {busy === p.count ? <Spinner /> : `${toFaDigits(p.count)} پیامک · ${formatToman(p.price)}`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function PanelSettings() {
   const { data, error, loading, reload } = useFetch<{ business: Biz | null; commission: number }>("/api/panel/business");
@@ -152,13 +193,14 @@ export default function PanelSettings() {
 
       <section className="card stack">
         <h3>پیامک یادآوری نوبت</h3>
-        <p className="hint">نیم‌ساعت قبل از نوبت، این پیام برای مشتری پیامک می‌شود. هزینه‌ی پیامک با سرویس پیامک برنامه است.</p>
+        <p className="hint">نیم‌ساعت قبل از نوبت، این پیام برای مشتری پیامک می‌شود. هزینه‌ی هر پیامک از اعتبار پیامک شما کم می‌شود (در صورت تعیین هزینه توسط مدیریت).</p>
         <Switch checked={f.reminder_enabled ?? true} onChange={(v) => set("reminder_enabled", v)} label="یادآوری خودکار فعال باشد" />
         <div className="field">
           <label htmlFor="rt">متن پیام</label>
           <textarea id="rt" className="textarea" rows={3} maxLength={300} placeholder={DEFAULT_REMINDER} value={f.reminder_text ?? ""} onChange={(e) => set("reminder_text", e.target.value)} />
           <span className="hint">خالی بگذارید تا متن پیش‌فرض ارسال شود. می‌توانید از این نشانه‌ها استفاده کنید: {"{name}"} نام مشتری، {"{time}"} ساعت نوبت، {"{service}"} خدمت، {"{business}"} نام مجموعه.</span>
         </div>
+        {(f.reminder_enabled ?? true) && <SmsCredit />}
       </section>
 
       <section className="card stack">

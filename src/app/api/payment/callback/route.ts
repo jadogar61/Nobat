@@ -3,6 +3,7 @@ import { appUrl } from "@/lib/http";
 import { finalizePayment } from "@/lib/booking";
 import { finalizeSubscription } from "@/lib/subscription";
 import { finalizeAdPayment } from "@/lib/ads";
+import { finalizeSmsPayment } from "@/lib/sms-credit";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,12 @@ export async function GET(req: NextRequest) {
     if (s) {
       const back = new URL("/panel/subscription", appUrl());
       back.searchParams.set("status", s.ok ? "ok" : "failed");
+      return NextResponse.redirect(back);
+    }
+    const sm = await finalizeSmsPayment(authority, ok);
+    if (sm) {
+      const back = new URL("/panel/settings", appUrl());
+      back.searchParams.set("sms", sm.ok ? "ok" : "failed");
       return NextResponse.redirect(back);
     }
     const ad = await finalizeAdPayment(authority, ok);
