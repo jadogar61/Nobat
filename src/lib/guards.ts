@@ -3,7 +3,7 @@ import { HttpError } from "./http";
 import { requireRole, type SessionUser } from "./auth";
 import type { Template } from "@/data/categories";
 
-export type OwnerBusiness = Record<string, any> & { id: string; category: { slug: string; name: string; template: Template } };
+export type OwnerBusiness = Record<string, any> & { id: string; category: { slug: string; name: string; template: Template; portfolio?: boolean } };
 
 /** صاحب کسب‌وکار (یا ادمین دارای کسب‌وکار) و مغازه‌ی خودش */
 export async function requireOwner(): Promise<{ user: SessionUser; business: OwnerBusiness }> {

@@ -14,7 +14,7 @@ export type SubSettings = { required: boolean; plans: Plan[] };
 /** تنظیمات اشتراک؛ قیمت صفر یعنی آن پلن غیرفعال است */
 export async function getSubSettings(): Promise<SubSettings> {
   const { data } = await db().from("settings").select("key, value").in("key", ["subscription_required", "subscription_plans"]);
-  const m = new Map<string, unknown>((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
+  const m = new Map<string, unknown>((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value] as [string, unknown]));
   const stored = (m.get("subscription_plans") ?? {}) as Record<string, number>;
   const plans = PLAN_MONTHS.map((months) => {
     const raw = stored[String(months)];
