@@ -40,4 +40,4 @@ export async function readJson<T = unknown>(req: Request): Promise<T> {
 }
 
 export const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-export const appName = () => process.env.NEXT_PUBLIC_APP_NAME ?? "نوبت‌یار";
+export const appName = () => "نوبت تو";

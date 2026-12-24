@@ -6,7 +6,8 @@ import { toFaDigits } from "@/lib/format";
 import type { DepositType } from "@/types";
 import { useFetch } from "../hooks";
 import { useConfig, useToast } from "../Providers";
-import { ErrorBox, Loading, MoneyInput, Spinner } from "../ui";
+import { ErrorBox, Loading, MoneyInput, Spinner, Switch } from "../ui";
+import { DEFAULT_REMINDER } from "@/lib/reminder-text";
 
 type Biz = {
   slug: string;
@@ -23,6 +24,8 @@ type Biz = {
   deposit_value: number;
   cancel_hours: number;
   refund_policy: "refund" | "forfeit";
+  reminder_enabled?: boolean;
+  reminder_text?: string | null;
 };
 
 const STATUS = {
@@ -65,6 +68,8 @@ export default function PanelSettings() {
           deposit_value: f.deposit_type === "none" ? 0 : f.deposit_value,
           cancel_hours: f.cancel_hours,
           refund_policy: f.refund_policy,
+          reminder_enabled: f.reminder_enabled ?? true,
+          reminder_text: f.reminder_text?.trim() || null,
         },
       });
       toast.ok("تنظیمات ذخیره شد");
@@ -142,6 +147,17 @@ export default function PanelSettings() {
               <option value="forfeit">همیشه بسوزد (بدون بازگشت)</option>
             </select>
           </div>
+        </div>
+      </section>
+
+      <section className="card stack">
+        <h3>پیامک یادآوری نوبت</h3>
+        <p className="hint">نیم‌ساعت قبل از نوبت، این پیام برای مشتری پیامک می‌شود. هزینه‌ی پیامک با سرویس پیامک برنامه است.</p>
+        <Switch checked={f.reminder_enabled ?? true} onChange={(v) => set("reminder_enabled", v)} label="یادآوری خودکار فعال باشد" />
+        <div className="field">
+          <label htmlFor="rt">متن پیام</label>
+          <textarea id="rt" className="textarea" rows={3} maxLength={300} placeholder={DEFAULT_REMINDER} value={f.reminder_text ?? ""} onChange={(e) => set("reminder_text", e.target.value)} />
+          <span className="hint">خالی بگذارید تا متن پیش‌فرض ارسال شود. می‌توانید از این نشانه‌ها استفاده کنید: {"{name}"} نام مشتری، {"{time}"} ساعت نوبت، {"{service}"} خدمت، {"{business}"} نام مجموعه.</span>
         </div>
       </section>
 

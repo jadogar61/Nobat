@@ -5,11 +5,11 @@ export async function selectedCity(): Promise<string | undefined> {
   try {
     const v = (await cookies()).get("ny_city")?.value;
     if (!v) return undefined;
+    let c = v;
     try {
-      return decodeURIComponent(v) || undefined;
-    } catch {
-      return v;
-    }
+      c = decodeURIComponent(v);
+    } catch {}
+    return c && c !== "*" ? c : undefined;
   } catch {
     return undefined;
   }

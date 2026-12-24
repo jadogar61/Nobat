@@ -2,6 +2,7 @@
 import { db } from "./supabase";
 import { HttpError, appUrl } from "./http";
 import { requestPayment, verifyPayment, type Gateway } from "./gateway";
+import { getPublicConfig } from "./config";
 
 type Row = Record<string, any>;
 
@@ -42,7 +43,7 @@ export async function startSubscriptionPayment(business: Row, months: number, mo
   try {
     pay = await requestPayment({
       amountToman: plan.price,
-      description: `اشتراک ${months} ماهه نوبت‌یار - ${business.name}`,
+      description: `اشتراک ${months} ماهه ${(await getPublicConfig()).name} - ${business.name}`,
       callbackUrl: `${appUrl()}/api/payment/callback`,
       mobile,
       wages: [],

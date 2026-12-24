@@ -10,7 +10,7 @@ type ToastApi = { ok: (t: string) => void; error: (t: string) => void };
 const Ctx = createContext<ToastApi>({ ok: () => {}, error: () => {} });
 export const useToast = () => useContext(Ctx);
 
-const ConfigCtx = createContext<PublicConfig>({ name: "نوبت‌یار", supportPhone: "", cities: [] });
+const ConfigCtx = createContext<PublicConfig>({ name: "نوبت تو", supportPhone: "", cities: [] });
 export const useConfig = () => useContext(ConfigCtx);
 
 export function Providers({ children, config }: { children: React.ReactNode; config: PublicConfig }) {

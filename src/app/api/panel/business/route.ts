@@ -82,6 +82,8 @@ const patchSchema = z
     deposit_value: z.number().int().min(0).max(1_000_000_000),
     cancel_hours: z.number().int().min(0).max(720),
     refund_policy: z.enum(["refund", "forfeit"]),
+    reminder_enabled: z.boolean(),
+    reminder_text: z.string().trim().max(300, "متن یادآوری حداکثر ۳۰۰ حرف باشد").nullable(),
   })
   .partial();
 
@@ -91,6 +93,7 @@ export const PATCH = handler(async (req) => {
   const update: Record<string, unknown> = { ...body };
 
   if (body.cover_url === "") update.cover_url = null;
+  if (body.reminder_text === "") update.reminder_text = null;
   if (body.iban !== undefined) {
     if (body.iban) {
       const iban = cleanIban(body.iban);

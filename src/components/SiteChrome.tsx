@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMe } from "./hooks";
 import { useConfig } from "./Providers";
+import { Sheet } from "./ui";
 
 export function Logo({ href = "/" }: { href?: string }) {
   const { name } = useConfig();
@@ -19,40 +20,65 @@ export function Logo({ href = "/" }: { href?: string }) {
   );
 }
 
-/** انتخاب شهر: در کوکی ذخیره می‌شود و لیست‌ها فقط همان شهر را نشان می‌دهند */
-export function CitySelect() {
+/** انتخاب شهر مثل دیوار: بار اول خودکار باز می‌شود، بعد در بالای صفحه با نام شهر نمایش داده می‌شود */
+export function CityPicker() {
   const { cities } = useConfig();
   const router = useRouter();
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+
   useEffect(() => {
     const m = document.cookie.match(/(?:^|; )ny_city=([^;]*)/);
     if (m) {
+      let v = m[1];
       try {
-        setCity(decodeURIComponent(m[1]));
+        v = decodeURIComponent(v);
       } catch {}
+      setCity(v === "*" ? "" : v);
+    } else {
+      setCity("");
+      setOpen(true);
     }
   }, []);
-  if (!cities.length) return null;
+
+  if (!cities.length || city === null) return null;
+
+  function choose(v: string) {
+    document.cookie = `ny_city=${encodeURIComponent(v || "*")}; path=/; max-age=31536000; samesite=lax`;
+    setCity(v);
+    setOpen(false);
+    setQ("");
+    router.refresh();
+  }
+
+  const s = q.trim();
+  const list = s ? cities.filter((c) => c.includes(s)) : cities;
+
   return (
-    <select
-      className="input"
-      style={{ width: "auto", minHeight: 36, padding: "4px 10px" }}
-      aria-label="انتخاب شهر"
-      value={city}
-      onChange={(e) => {
-        const v = e.target.value;
-        setCity(v);
-        document.cookie = `ny_city=${encodeURIComponent(v)}; path=/; max-age=31536000; samesite=lax`;
-        router.refresh();
-      }}
-    >
-      <option value="">همه‌ی شهرها</option>
-      {cities.map((c) => (
-        <option key={c} value={c}>
-          {c}
-        </option>
-      ))}
-    </select>
+    <>
+      <button type="button" className="btn sm soft" onClick={() => setOpen(true)} aria-label="انتخاب شهر">
+        📍 {city || "همه‌ی شهرها"}
+      </button>
+      {open && (
+        <Sheet title="شهر خود را انتخاب کنید" onClose={() => (city === "" && !document.cookie.includes("ny_city=") ? choose("") : setOpen(false))}>
+          <input className="input" type="search" placeholder="جست‌وجوی شهر…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جست‌وجوی شهر" autoFocus />
+          <div className="stack" style={{ gap: 2, marginTop: 10, maxHeight: "55vh", overflowY: "auto" }}>
+            {!s && (
+              <button className="btn ghost" style={{ justifyContent: "flex-start" }} onClick={() => choose("")}>
+                🇮🇷 همه‌ی شهرها
+              </button>
+            )}
+            {list.map((c) => (
+              <button key={c} className={`btn ghost ${c === city ? "soft" : ""}`} style={{ justifyContent: "flex-start" }} onClick={() => choose(c)}>
+                {c}
+              </button>
+            ))}
+            {list.length === 0 && <p className="mute" style={{ padding: 8 }}>شهری با این نام پیدا نشد.</p>}
+          </div>
+        </Sheet>
+      )}
+    </>
   );
 }
 
@@ -79,7 +105,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="grow" />
-        <CitySelect />
+        <CityPicker />
         {!loading &&
           (user ? (
             <div className="row" style={{ gap: 8 }}>

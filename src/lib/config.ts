@@ -1,9 +1,10 @@
 // تنظیمات عمومی که مدیر کل در پنل عوض می‌کند: نام برنامه، شماره‌ی پشتیبانی، شهرها
 import { db } from "./supabase";
+import { DEFAULT_CITIES } from "@/data/cities";
 
 export type PublicConfig = { name: string; supportPhone: string; cities: string[] };
 
-const defaults = (): PublicConfig => ({ name: process.env.NEXT_PUBLIC_APP_NAME ?? "نوبت‌یار", supportPhone: "", cities: [] });
+const defaults = (): PublicConfig => ({ name: "نوبت تو", supportPhone: "", cities: [] });
 let cache: { at: number; v: PublicConfig } | null = null;
 
 export function resetConfigCache() {
@@ -24,6 +25,7 @@ export async function getPublicConfig(): Promise<PublicConfig> {
   } catch (e) {
     console.error("[config]", e);
   }
+  if (!v.cities.length) v.cities = DEFAULT_CITIES; // مدیر هنوز لیستی نگذاشته؛ لیست پیش‌فرض شهرهای ایران
   cache = { at: Date.now(), v };
   return v;
 }
