@@ -62,7 +62,7 @@ export function CityPicker() {
       </button>
       {open && (
         <Sheet title="شهر خود را انتخاب کنید" onClose={() => (city === "" && !document.cookie.includes("ny_city=") ? choose("") : setOpen(false))}>
-          <input className="input" type="search" placeholder="جست‌وجوی شهر…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جست‌وجوی شهر" autoFocus />
+          <input className="input" type="search" placeholder="جست‌وجوی شهر…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جست‌وجوی شهر" />
           <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 10, maxHeight: "60dvh", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
             {!s && (
               <button className="btn ghost" style={{ justifyContent: "flex-start", flex: "0 0 auto" }} onClick={() => choose("")}>
