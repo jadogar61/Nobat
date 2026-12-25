@@ -11,12 +11,14 @@ export default async function Home() {
   let categories: CategoryDTO[] = [];
   let ads: AdItem[] = [];
   let failed = false;
+  let reason = "";
   try {
     const city = await selectedCity();
     [categories, ads] = await Promise.all([getCategories(city), getActiveAds({ city })]);
   } catch (e) {
     console.error("[home]", e);
     failed = true;
+    reason = e instanceof Error ? e.message : String(e);
   }
 
   return (
@@ -63,6 +65,8 @@ export default async function Home() {
       {failed && (
         <p className="notice" style={{ marginTop: 24 }}>
           اتصال به پایگاه داده برقرار نیست. فایل <span className="ltr">.env.local</span> و اجرای <span className="ltr">supabase/schema.sql</span> و <span className="ltr">npm run seed</span> را بررسی کنید.
+          <br />
+          <span className="ltr" style={{ fontSize: 12, wordBreak: "break-all" }}>علت: {reason}</span>
         </p>
       )}
       {!failed && categories.length === 0 && (
