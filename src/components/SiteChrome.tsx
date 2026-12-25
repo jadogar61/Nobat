@@ -63,14 +63,14 @@ export function CityPicker() {
       {open && (
         <Sheet title="شهر خود را انتخاب کنید" onClose={() => (city === "" && !document.cookie.includes("ny_city=") ? choose("") : setOpen(false))}>
           <input className="input" type="search" placeholder="جست‌وجوی شهر…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جست‌وجوی شهر" autoFocus />
-          <div className="stack" style={{ gap: 2, marginTop: 10, maxHeight: "55vh", overflowY: "auto" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 10, maxHeight: "60dvh", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
             {!s && (
-              <button className="btn ghost" style={{ justifyContent: "flex-start" }} onClick={() => choose("")}>
+              <button className="btn ghost" style={{ justifyContent: "flex-start", flex: "0 0 auto" }} onClick={() => choose("")}>
                 🇮🇷 همه‌ی شهرها
               </button>
             )}
             {list.map((c) => (
-              <button key={c} className={`btn ghost ${c === city ? "soft" : ""}`} style={{ justifyContent: "flex-start" }} onClick={() => choose(c)}>
+              <button key={c} className={`btn ghost ${c === city ? "soft" : ""}`} style={{ justifyContent: "flex-start", flex: "0 0 auto" }} onClick={() => choose(c)}>
                 {c}
               </button>
             ))}
