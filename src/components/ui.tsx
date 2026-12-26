@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { STATUS_LABEL, STATUS_TONE, type AppointmentStatus } from "@/types";
 
 export function Spinner() {
@@ -59,7 +60,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     };
   }, [onClose]);
 
-  return (
+  // در body رندر می‌شود تا اگر والدش (مثل هدر با backdrop-filter) فیلتر/transform داشت، تمام‌صفحه بماند
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="row between" style={{ marginBottom: 14 }}>
@@ -70,7 +73,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
