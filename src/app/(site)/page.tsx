@@ -18,7 +18,8 @@ export default async function Home() {
   } catch (e) {
     console.error("[home]", e);
     failed = true;
-    reason = e instanceof Error ? e.message : String(e);
+    const o = e as { message?: string; details?: string; code?: string; hint?: string };
+    reason = [o?.message, o?.details, o?.code, o?.hint].filter(Boolean).join(" | ") || (e instanceof Error ? e.message : JSON.stringify(e));
   }
 
   return (
@@ -53,9 +54,6 @@ export default async function Home() {
           <div className="cut" />
           <div className="row between">
             <span className="stamp">✓ نوبت تایید شد</span>
-            <span className="mute" style={{ fontSize: 13 }}>
-              بیعانه ۵۰٬۰۰۰ تومان
-            </span>
           </div>
         </div>
       </section>
