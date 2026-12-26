@@ -12,6 +12,7 @@ const ITEMS: NavItem[] = [
   { href: "/admin/ads", label: "تبلیغات", icon: "📣" },
   { href: "/admin/reviews", label: "نظرها", icon: "💬" },
   { href: "/admin/payments", label: "مالی و بازگشت وجه", icon: "💳" },
+  { href: "/admin/settlements", label: "تسویه با کسب‌وکارها", icon: "🧾" },
   { href: "/admin/settings", label: "تنظیمات", icon: "⚙️" },
 ];
 
