@@ -380,3 +380,17 @@ grant execute on function take_sms_credit(uuid) to service_role;
 grant execute on function add_sms_credits(uuid, int) to service_role;
 -- نوبت تو — نسخه ۵: عکس‌های محیط کار (گالری). لوگو، کاور، lat و lng از قبل وجود دارند.
 alter table businesses add column if not exists photos jsonb not null default '[]'::jsonb;
+-- نوبت تو — نسخه ۶: اجازه‌ی درگاه bitpay در جدول‌های پرداخت
+do $$
+declare t text; c record;
+begin
+  foreach t in array array['payments','subscription_payments','ad_payments','sms_payments'] loop
+    for c in
+      select conname from pg_constraint
+      where conrelid = format('public.%I', t)::regclass and contype = 'c' and pg_get_constraintdef(oid) ilike '%gateway%'
+    loop
+      execute format('alter table public.%I drop constraint %I', t, c.conname);
+    end loop;
+    execute format('alter table public.%I add constraint %I check (gateway in (''zarinpal'',''mock'',''bitpay''))', t, t || '_gateway_check');
+  end loop;
+end $$;
