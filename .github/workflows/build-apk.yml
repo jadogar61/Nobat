@@ -5,8 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: "آدرس دائمی سایت با HTTPS (مثلاً https://nobat.example.ir)"
+        description: "آدرس دائمی سایت با HTTPS"
         required: true
+        default: "https://nobat.sakooapps.ir"
         type: string
 
 permissions:
@@ -48,8 +49,8 @@ jobs:
           node -e "
           const u = new URL(process.env.APP_URL);
           require('fs').writeFileSync('capacitor.config.json', JSON.stringify({
-            appId: 'ir.nobatyar.app',
-            appName: 'نوبت‌یار',
+            appId: 'ir.nobatto.app',
+            appName: 'نوبت تو',
             webDir: 'www',
             server: { url: u.origin, cleartext: false, allowNavigation: [u.host] },
             android: { backgroundColor: '#0b7f7a' }
@@ -94,7 +95,7 @@ jobs:
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > ks.jks
-            ALIAS="${KEY_ALIAS:-nobatyar}"
+            ALIAS="${KEY_ALIAS:-nobatto}"
             PASS="$KS_PASS"
             echo "SIGN=release-key" >> "$GITHUB_ENV"
           else
