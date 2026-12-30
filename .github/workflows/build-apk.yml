@@ -94,9 +94,17 @@ jobs:
           OUT=mobile/android/app/build/outputs/apk/release
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > ks.jks
-            ALIAS="${KEY_ALIAS:-nobatto}"
-            PASS="$KS_PASS"
+            # فاصله و خط‌جدید احتمالیِ حاصل از کپی/پیست حذف می‌شود
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > ks.jks
+            PASS="$(printf '%s' "$KS_PASS" | tr -d '\r\n')"
+            ALIAS="$(printf '%s' "${KEY_ALIAS:-nobatto}" | tr -d ' \r\n')"
+            # اگر نام کلید با آنچه در فایل است نخواند، خودکار از روی فایل پیدا می‌شود
+            FOUND="$(keytool -list -keystore ks.jks -storepass "$PASS" 2>/dev/null | awk -F', ' '/PrivateKeyEntry/ {print $1; exit}')"
+            if [ -z "$FOUND" ]; then
+              echo "::error::کلید داخل keystore پیدا نشد؛ مقدار KEYSTORE_B64 یا KS_PASS درست وارد نشده است"
+              exit 1
+            fi
+            ALIAS="$FOUND"
             echo "SIGN=release-key" >> "$GITHUB_ENV"
           else
             # کلید موقت: فقط برای آزمایش روی گوشی؛ برای بازار با کلید ثابت خودتان بسازید
