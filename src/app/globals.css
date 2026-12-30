@@ -66,6 +66,21 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  touch-action: manipulation; /* بدون زوم با دابل‌تپ */
+  overscroll-behavior-y: none; /* بدون کشیدن و رفرش صفحه مثل مرورگر */
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
 }
 body {
   margin: 0;
