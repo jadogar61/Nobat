@@ -26,7 +26,13 @@ export function handler<C = unknown>(fn: (req: NextRequest, ctx: C) => Promise<u
         return NextResponse.json({ error: first?.message && first.message !== "Required" ? first.message : "اطلاعات واردشده معتبر نیست" }, { status: 400 });
       }
       console.error("[api]", e);
-      return NextResponse.json({ error: "خطای داخلی سرور؛ لطفاً دوباره تلاش کنید" }, { status: 500 });
+      // فقط در حالت آزمایشی (SHOW_DEV_OTP=1) علت واقعی هم نشان داده می‌شود تا عیب‌یابی ممکن باشد
+      let detail = "";
+      if (process.env.SHOW_DEV_OTP === "1") {
+        const o = e as { message?: string; code?: string; details?: string; hint?: string };
+        detail = " [" + ([o?.message, o?.code, o?.details, o?.hint].filter(Boolean).join(" | ") || String(e)).slice(0, 300) + "]";
+      }
+      return NextResponse.json({ error: "خطای داخلی سرور؛ لطفاً دوباره تلاش کنید" + detail }, { status: 500 });
     }
   };
 }
