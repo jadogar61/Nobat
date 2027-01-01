@@ -57,6 +57,9 @@ jobs:
           }, null, 2));
           "
           npx cap add android
+          # targetSdk 34: اندروید ۱۵ به بعد محتوا را زیر نوار وضعیت نمی‌کشد (edge-to-edge اجباری نمی‌شود)
+          sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 34/' android/variables.gradle
+          grep -n "SdkVersion" android/variables.gradle
           npx cap sync android
 
       - name: آیکن برنامه
