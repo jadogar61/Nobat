@@ -52,8 +52,8 @@ jobs:
             appId: 'ir.nobatto.app',
             appName: 'نوبت تو',
             webDir: 'www',
-            server: { url: u.origin, cleartext: false, allowNavigation: [u.host] },
-            android: { backgroundColor: '#0b7f7a' }
+            server: { url: u.origin, cleartext: false, allowNavigation: [u.host], errorPath: 'offline.html' },
+            android: { backgroundColor: '#0e171c', allowMixedContent: false }
           }, null, 2));
           "
           npx cap add android

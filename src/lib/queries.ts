@@ -32,7 +32,11 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryDTO | nul
   return (data as CategoryDTO | null) ?? null;
 }
 
-export async function listBusinesses(opts: { categoryId?: string; q?: string; city?: string }): Promise<BusinessCard[]> {
+export function listBusinesses(opts: { categoryId?: string; q?: string; city?: string }): Promise<BusinessCard[]> {
+  return ttl(`biz:${opts.categoryId ?? ""}:${opts.city ?? ""}:${(opts.q ?? "").trim().toLowerCase()}`, 15_000, () => loadBusinesses(opts));
+}
+
+async function loadBusinesses(opts: { categoryId?: string; q?: string; city?: string }): Promise<BusinessCard[]> {
   let query = db()
     .from("businesses")
     .select("id, slug, name, description, city, address, cover_url, logo_url, rating_avg, rating_count, category:categories(id, slug, name, icon, hue)")
@@ -75,7 +79,11 @@ export async function listBusinesses(opts: { categoryId?: string; q?: string; ci
   return rows.map((r) => ({ ...r, fromPrice: min.has(r.id) ? (min.get(r.id) as number) : null }));
 }
 
-export async function getBusinessPublic(slug: string): Promise<BusinessPublic | null> {
+export function getBusinessPublic(slug: string): Promise<BusinessPublic | null> {
+  return ttl(`bizpub:${slug}`, 15_000, () => loadBusinessPublic(slug));
+}
+
+async function loadBusinessPublic(slug: string): Promise<BusinessPublic | null> {
   let bq = db()
     .from("businesses")
     .select(`${BIZ_PUBLIC}, category:categories(${CAT_COLS})`)
